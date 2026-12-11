@@ -37,8 +37,9 @@ version hidden with `display: none` stays hidden for good.
 
 - **Claude.ai:** add a custom connector with the URL `https://app.withsplit.com/api/mcp`,
   sign in, and pick the site.
-- **Claude Code, Cursor and other clients:** create a key on the MCP page of
-  the Split app (Webflow-site keys start with `sk_split_`), then:
+- **Claude Code, Cursor and other clients:** in the Split app open the site,
+  then **API keys** → **Create key** (Webflow-site keys start with
+  `sk_split_`), then:
 
   ```bash
   claude mcp add split --transport http https://app.withsplit.com/api/mcp \

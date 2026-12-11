@@ -32,8 +32,8 @@ the site.
 | Where the change happens | Webflow Designer: delete the losers, Remove Split markup from the winner, publish | The site's code: delete the losers, remove the attributes, deploy |
 
 If the Split MCP is not connected, stop and say so. A 401 means the key was
-revoked or the connector disconnected: create a new key on the MCP page of the
-Split app, or reconnect.
+revoked or the connector disconnected: create a new key on the site's
+**API keys** page in the Split app, or reconnect.
 
 ## 1. Audit (read-only)
 
