@@ -88,3 +88,7 @@ before removing markup.
 The skills are maintained in the Split app and published at
 `app.withsplit.com/skills/`. This repo is a copy of that published text;
 `scripts/sync.sh` downloads it again. If the two ever differ, the app is right.
+
+## License
+
+MIT, © 2026 [Signal Studio](https://www.signalstudio.co.nz/). See [LICENSE](LICENSE).
