@@ -3,7 +3,7 @@ name: split-webflow-custom
 description: Set up and run a Split test (A/B, multivariate or URL split) on a site built in Webflow but connected to Split as a custom website, with the Split MCP and the Webflow MCP. Script in the page's head code, versions marked with data-split-* custom attributes in the Designer, components duplicated rather than edited, a staging publish and staging check before start, cleanup back to the original afterwards. Use when the Split connection is a custom-website key (sk_splitc_) and the site is built in Webflow.
 ---
 
-<!-- skill-version: 1 -->
+<!-- skill-version: 2 -->
 
 # Split: run a test on a Webflow site connected as a custom website
 
@@ -62,10 +62,15 @@ once per session before the other Webflow tools, as that server asks. Designer
 tools work only while the site is open in the Designer, in a tab in the
 foreground.
 
-The Webflow APIs cannot do everything this playbook needs (custom code in a
-page's head, elements inside a component's slot). Those steps are written as
-**Designer click-lists**: an agent that can drive a real browser may follow
-them, otherwise give them to the user and wait.
+Head code (a page's and the site's) is read and written with
+`data_scripts_tool` (`get_page_freeform_code`, `set_page_freeform_code`):
+read the current block first, then write the whole block back. A "custom code
+block not found" answer means the block is empty, not an error.
+
+The Webflow APIs cannot add elements inside a component's slot. That step is
+written as a **Designer click-list**: an agent that can drive a real browser
+may follow it, otherwise give it to the user and wait. Each API step below has
+its click-list as a fallback.
 
 ---
 
@@ -107,11 +112,16 @@ Outcomes:
   can't start until the site owner authorises tracking in the Split app. Say so
   now.
 - `records_without_consent_manager` is false and the site has no cookie or
-  consent banner: Split will record nothing. The site owner either adds a
+  consent banner: Split will record no results. The site owner either adds a
   consent manager or turns on recording without one in the Split app. Say so
-  now.
+  now. The staging check works either way.
 - Split fails: show the Split MCP setup above and stop. A 401 means the key was
   revoked or the connector was disconnected.
+- A 402 ("a free trial is not available", "upgrade to Pro"): the site has no
+  plan that includes the MCP. It can appear the first time Split sees the
+  script, when the site's trial is refused (for example, the team has used its
+  trials, or the domain was connected before as a Webflow site). Stop and ask
+  the owner to upgrade the site in the Split app.
 - Webflow fails or times out: ask the user to open the site in the Designer
   and bring that tab to the front, then retry once.
 
@@ -140,12 +150,22 @@ Ask in two or three short rounds, with choices the user can pick.
   digits and hyphens, for example `pricing-hero-headline-v1`.
 - Traffic: 100% unless the user wants less.
 - The **staging domain** to check on (usually the site's `*.webflow.io`
-  address). It must be one of the site's domains in Split: the site's settings
-  in the Split app, **Domains**. A staging domain can stay switched off; the
-  check still runs there.
+  address). It must be one of the site's domains in Split: `get_site_info`
+  lists them under `domains` (the site's settings in the Split app,
+  **Domains**, add more). A staging domain can stay switched off; the check
+  still runs there.
+- **A site with only a `*.webflow.io` address** (no custom domain): that
+  address is both staging and live, so the phase 5 publish is also the live
+  publish. Tell the user. It is safe while the test is a draft (Split shows A
+  and removes B), and phase 7 needs no second publish.
 
-Then check the page is free: `list_tests`, and look for a draft, running or
-paused test on the same page. If there is one, stop and tell the user.
+Then check the page and key are free: `list_tests`, and look for a draft,
+running or paused test on the same page, or any test with the same key. If
+there is one, stop and tell the user.
+
+A page with no content yet has nothing to test against. Building and publishing
+the page comes first, as its own step the user approves; plan the test once
+the page is live.
 
 ---
 
@@ -162,7 +182,8 @@ needs:
   it is never edited: the test is built in a **duplicate** of the component.
 - **URL split:** no versions on the page. B is a second Webflow page.
 
-Write the plan and wait for an explicit yes. List:
+Write the plan and wait for an explicit yes, even when the user answered every
+question up front: show the plan once and continue on their yes. List:
 
 1. The page, the build path, and exactly what B changes. Nothing else changes.
 2. The Split test: name, key, type, traffic, page.
@@ -195,6 +216,7 @@ create_test {
 }
 ```
 
+- `page_url` is the path only; the home page is `"/"`.
 - `mvt`: pass `factors` (name, key, levels; the first level is the current
   version).
 - `url_split`: pass `redirect_url`, the second page's path (`/pricing-b`).
@@ -221,9 +243,12 @@ Copy it from the tool, never from memory.
 
 **Where:** in the tested page's own head code (the recommended way: only pages
 that run a test load the script), or in the site-wide head code (simpler: one
-place for every page).
+place for every page). `get_install_snippet` says "every page"; on a
+Webflow site the tested pages are enough.
 
-Designer click-list for one page: **Pages** panel → the page → the gear (Page
+With the Webflow MCP: `data_scripts_tool > get_page_freeform_code`, put the
+snippet at the top of the head block, then `set_page_freeform_code` with the
+whole block, and read it back. Designer click-list for one page: **Pages** panel → the page → the gear (Page
 settings) → **Custom code** → **Inside `<head>` tag** → paste at the top →
 **Save**. Site-wide: **Site settings** → **Custom code** → **Head code**.
 
@@ -248,6 +273,8 @@ Rules:
 2. Add B right after A: `data_element_builder` (plain text) or
    `data_whtml_builder` (text with styled spans), with A's classes, A's link
    and B's text, and `data-split-test` = the key, `data-split-variant` = `b`.
+   For a heading, set B's level to A's (`set_heading_level`), so an `h1`
+   stays an `h1`.
 3. Read B back (`query_elements`) and check its text, tag and classes.
 
 **Several elements change, or the change is more than one element:** wrap
@@ -324,12 +351,16 @@ never edited. Build the test in a duplicate:
 
 - **Count both versions the same way.** A goal that matches only B's elements
   biases the test.
+- **A goal element outside the tested part** (a button under a tested
+  heading) is the same element in both versions, so it already counts them the
+  same way. Match it by an existing class, id or attribute and leave it
+  untouched: a new attribute on it changes the live page.
 - Elements you add in B can carry their own goal attribute: custom attribute
   `data-split-goal` = the goal key, then a `click` or `form_submit` goal with
   `goal_key` set to it.
-- Elements in A, or inside a shared component, can't take a new attribute
-  without editing something shared. Match them by an existing id or attribute
-  instead, and combine both in one selector, for example
+- Elements inside a shared component can't take a new attribute without
+  editing something shared. Match them by an existing id or attribute instead,
+  and combine both in one selector, for example
   `[data-split-goal="signup"], #hero-signup-button`.
 - Read the page's own scripts before writing a click selector: some sites
   rewrite links on load (to open a pop-up, for example), so match what is in
@@ -348,12 +379,16 @@ Then read the raw HTML (not a page converted to Markdown, which drops
 `data-*` attributes), and repeat until the build is there:
 
 ```bash
-curl -sL "<staging page URL>?cb=$(date +%s)" | grep -oE 'data-split-[a-z]+="[^"]*"' | sort | uniq -c
+curl -sL "<staging page URL>?cb=$(date +%s)" | grep -oE '<[a-z0-9]+ [^>]*data-split-test="<key>"[^>]*>'
+curl -sL "<staging page URL>?cb=$(date +%s)" | grep -oE '<[a-z0-9]+ [^>]*data-split-goal="[^"]*"[^>]*>'
 curl -sL "<staging page URL>?cb=$(date +%s)" | grep -oE '<script[^>]*c-split[^>]*>|<style id="split-anti-flicker"'
 ```
 
-Expect the key on every version, each `data-split-variant` (or factor and
-level) once per pair, and the snippet once. For a URL split, expect the snippet
+The first line lists the tagged elements: expect one per version (or per
+factor level). Grep inside tags as shown: the snippet's own style line contains
+`data-split-variant="b"` and `data-split-level` selectors, so a plain
+`grep data-split` over the whole page counts too many. Expect the snippet
+once. For a URL split, expect the snippet
 on both pages and no `data-split-test`.
 
 Compare A with the live page: the same headings (and heading tags), text,
@@ -364,13 +399,18 @@ build: fix it and ask for another staging publish.
 
 ## Phase 6: Staging check (required before start)
 
-1. `start_staging_check { test_id, domain: "https://<staging domain>" }`. It
-   works on the **draft**, returns a Version A link and a Version B link (valid
-   for 30 minutes) and a `check_id`. Visits from these links never count in
-   results.
+1. `start_staging_check { test_id }`. `domain` is optional: without it the
+   check uses the site's staging domain (or its primary domain), and the
+   reply's `origin` says which. Pass `domain: "https://<domain>"` to pick
+   another of the site's domains. It works on the **draft**, returns a
+   Version A link and a Version B link (valid for 30 minutes) and a
+   `check_id`. Visits from these links never count in results.
 2. Open **both** links in a real browser with a normal user agent; the script
    ignores headless browsers. If you cannot drive a real browser, give the
-   user both links. On each, at desktop and phone widths, confirm:
+   user both links. A small **Split check** box on the page shows progress;
+   its conversion count goes up when a goal fires. On each link, at desktop
+   and phone widths (a narrow window or the browser's device mode; if you
+   can't change the width, ask the user to look on a phone), confirm:
    - the right version shows (for a URL split, B lands on the second page);
    - the other version is gone from the page, not just hidden;
    - nothing jumps or flickers while the page loads, and the layout matches
@@ -380,7 +420,9 @@ build: fix it and ask for another staging publish.
      toggles, sliders);
    - nothing outside the tested part differs from the live page.
 3. Do each goal action on the page. **Never submit a real form** (a sign-up or
-   a purchase): leave that goal for the user to fire, and say so.
+   a purchase): leave that goal for the user to fire, and say so. A click on a
+   link counts when it is clicked, so letting the next page load is fine; just
+   don't fill in or submit anything there.
 4. `get_staging_check { test_id, check_id }`. Repeat until `passed: true`;
    each failing item comes with a hint.
 
@@ -391,9 +433,10 @@ publish, and start a new check.
 
 ## Phase 7: Live publish and start
 
-1. Ask the user to **publish to the live site**. A draft on the live site is
-   safe: for a test that is not running, Split shows A and removes B, so the
-   page looks as it does today.
+1. Ask the user to **publish to the live site** (a site with only a
+   `*.webflow.io` address is already live after phase 5). A draft on the live
+   site is safe: for a test that is not running, Split shows A and removes B,
+   so the page looks as it does today.
 2. Start only when the user says go:
 
    ```
