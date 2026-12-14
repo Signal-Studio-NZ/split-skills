@@ -3,7 +3,7 @@ name: split-test-cleanup
 description: Clean up FINISHED Split tests on Webflow sites and custom websites, and prove it. Finds completed or archived tests whose markup (data-split-test / -variant / -factor / -level / -goal) is still on the site, checks the winner is still live, removes the markup in a safe order (delete losers, strip the winner, publish or deploy, audit, mark, archive last) and only passes a test when Split's audit_cleanup finds none of its markup. Use when asked to audit leftover test attributes, clean up after a test, or check a finished test's winner stays live.
 ---
 
-<!-- skill-version: 1 -->
+<!-- skill-version: 2 -->
 
 # Split: clean up a finished test
 
@@ -29,7 +29,7 @@ the site.
 | | Webflow site | Custom site |
 |---|---|---|
 | Key prefix | `sk_split_` | `sk_splitc_` |
-| Where the change happens | Webflow Designer: delete the losers, Remove Split markup from the winner, publish | The site's code: delete the losers, remove the attributes, deploy |
+| Where the change happens | Webflow Designer: delete the losers, Remove Split markup from the winner, publish | The site's code: delete the losers, remove the attributes, deploy. A custom website built in Webflow: the same in the Designer, then publish |
 
 If the Split MCP is not connected, stop and say so. A 401 means the key was
 revoked or the connector disconnected: create a new key on the site's
@@ -76,8 +76,17 @@ the winning version shows. A finished test with no winner keeps the control
      `remove_element`. Remove the `split-u-preview-hidden` class if present.
    - Custom site: remove the same attributes in the code. A test built with
      the JavaScript API: replace the branch with the winning code.
+   - Custom website built in Webflow: in the Designer, delete the losing
+     version and remove the `data-split-*` custom attributes from the winner
+     (unwrap or delete its wrapper). A test built in a duplicate of a
+     component ends on the **original** component: move it back from where it
+     was hidden, set its props so it renders like the winner, then remove the
+     duplicate's instance (ask first). If no other test runs on the page,
+     remove the Split snippet from its head code. Full steps:
+     `https://app.withsplit.com/skills/webflow-custom.md`, phase 9.
 3. **Goals:** handle each entry in `goal_attributes` as it says.
-4. **Publish** (Webflow, every domain) or **deploy** (custom).
+4. **Publish** (Webflow, every domain; ask the user, who may want to check
+   the staging domain first) or **deploy** (custom).
 5. `audit_cleanup { test_id }`: its `cleanup` list must not include the test.
 6. `mark_cleanup_done { test_id }`: the gate. If it refuses, fix what
    `leftover` lists and go back to step 4. Pass `url` when the test's page is

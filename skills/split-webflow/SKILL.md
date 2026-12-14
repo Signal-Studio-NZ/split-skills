@@ -1,9 +1,9 @@
 ---
-name: split-webflow-ab-test
+name: split-webflow
 description: Set up an A/B test on a Webflow site with the Split MCP and the Webflow MCP. Interactive questions, a written plan, then end-to-end execution from tagging the elements to publish, staging check and start. Use when asked to create, wire or launch a Split A/B test on a Webflow page (hero CTA text, headline, image swap, layout block).
 ---
 
-<!-- skill-version: 1 -->
+<!-- skill-version: 2 -->
 
 # Split: set up an A/B test on a Webflow site
 
@@ -292,6 +292,8 @@ variant values are exactly `a` and `b`.
   and a `redirect_url` on the site's own domain.
 - **Multivariate tests:** use `data-split-factor` and `data-split-level`; see
   `get_markup_guide`.
-- **Custom (non-Webflow) sites:** read `https://app.withsplit.com/skills.md`.
+- **Webflow sites connected to Split as a custom website** (keys start with
+  `sk_splitc_`): use `https://app.withsplit.com/skills/webflow-custom.md`.
+- **Sites built in code (not Webflow):** use `https://app.withsplit.com/skills/custom-site.md`.
 - **Cleaning up a finished test:** use the cleanup skill at
   `https://app.withsplit.com/skills/test-cleanup.md`.
