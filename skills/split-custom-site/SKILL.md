@@ -3,7 +3,7 @@ name: split-custom-site
 description: Set up and run a Split test (A/B, multivariate or URL split) on a website built in code (plain HTML, static generators, Next.js, React, Vue, Astro) and connected to Split as a custom website, with the Split MCP. Interactive questions, a written plan, then install, markup or JavaScript API, goals, a staging deploy and staging check, start and cleanup. Use when asked to create, wire or launch a Split test on a custom (non-Webflow) site.
 ---
 
-<!-- skill-version: 2 -->
+<!-- skill-version: 3 -->
 
 # Split: run a test on a custom website
 
@@ -229,9 +229,8 @@ the same.
 - Call `split.expose(key)` from the code that puts the version on screen (in
   React, the effect), never from the render body: reading a variant records
   nothing on purpose.
-- React: `@withsplit/react` does this for you (`useSplitVariant`,
-  `<SplitTest>`, `useSplitGoal`). Add it only if the user agrees to the new
-  dependency; the hand-written effect in §6 is equivalent.
+- React: use the hand-written effect in §6. A React package
+  (`@withsplit/react`) is planned but not published, so never install it.
 - `split.ready()` never rejects. If Split can't load, `getVariant` returns
   `a`, so the page shows what it shows today.
 - Single-page apps: route changes are picked up through the History API; call
