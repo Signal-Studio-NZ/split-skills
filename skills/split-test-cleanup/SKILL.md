@@ -3,7 +3,7 @@ name: split-test-cleanup
 description: Clean up FINISHED Split tests on Webflow sites and custom websites, and prove it. Finds completed or archived tests whose markup (data-split-test / -variant / -factor / -level / -goal) is still on the site, checks the winner is still live, removes the markup in a safe order (delete losers, strip the winner, publish or deploy, audit, mark, archive last) and only passes a test when Split's audit_cleanup finds none of its markup. Use when asked to audit leftover test attributes, clean up after a test, or check a finished test's winner stays live.
 ---
 
-<!-- skill-version: 2 -->
+<!-- skill-version: 3 -->
 
 # Split: clean up a finished test
 
@@ -50,8 +50,9 @@ revoked or the connector disconnected: create a new key on the site's
    - `keep`: markup of tests still in use. **Never touch it.**
    - `unknown`: markup no test knows about (usually a deleted test). Ask the
      user before removing it.
-   - `pages[].checked: false`: pages it could not load. Run it again with
-     `url`.
+   - `pages[].checked: false`: pages it could not load on any of the
+     site's domains. Run it again with `url`. `instead_of` means the first
+     address failed and another of the site's domains served the page.
 4. Show a short table per test and **wait for the user's go-ahead** before any
    change.
 
